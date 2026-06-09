@@ -1,0 +1,97 @@
+name: Deploy to Server
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.event.inputs.environment || 'production' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'production' }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get image tag
+        id: image
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            TAG=${GITHUB_REF#refs/tags/}
+          else
+            TAG=sha-${GITHUB_SHA::7}
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "full_image=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:$TAG" >> $GITHUB_OUTPUT
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script: |
+            # Create app directory if not exists
+            mkdir -p ${{ secrets.DEPLOY_PATH || '/opt/mall-frontend' }}
+            cd ${{ secrets.DEPLOY_PATH || '/opt/mall-frontend' }}
+            
+            # Login to container registry
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+            
+            # Pull the latest image
+            docker pull ${{ steps.image.outputs.full_image }}
+            
+            # Create docker-compose.prod.yml if not exists (first deploy)
+            if [ ! -f docker-compose.prod.yml ]; then
+              cat > docker-compose.prod.yml << 'EOF'
+            version: '3.8'
+            services:
+              mall-frontend:
+                image: ${IMAGE_NAME}
+                container_name: mall-frontend
+                restart: always
+                ports:
+                  - "3000:80"
+                environment:
+                  - NODE_ENV=production
+            EOF
+            fi
+            
+            # Stop and remove old container
+            docker-compose -f docker-compose.prod.yml down || true
+            
+            # Start new container
+            IMAGE_NAME=${{ steps.image.outputs.full_image }} docker-compose -f docker-compose.prod.yml up -d
+            
+            # Clean up old images
+            docker image prune -f
+            
+            # Wait for service to be healthy
+            sleep 5
+            
+            # Check if container is running
+            if [ "$(docker inspect -f '{{.State.Running}}' mall-frontend)" = "true" ]; then
+              echo "Deployment successful!"
+              docker ps | grep mall-frontend
+            else
+              echo "Deployment failed! Container is not running."
+              docker logs mall-frontend
+              exit 1
+            fi
