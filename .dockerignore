@@ -19,3 +19,10 @@ build
 # Misc
 .DS_Store
 *.log
+
+# CI / hooks (not needed inside the image)
+.github
+.husky
+coverage
+**/coverage
+**/.eslintcache

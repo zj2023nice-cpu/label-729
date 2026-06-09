@@ -12,6 +12,8 @@ __pycache__
 # Build
 dist
 build
+coverage
+.eslintcache
 
 # Git
 .git
