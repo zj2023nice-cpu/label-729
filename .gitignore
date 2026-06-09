@@ -1,5 +1,6 @@
 # Dependencies
 node_modules
+frontend/node_modules
 .venv
 
 # Python
@@ -12,10 +13,22 @@ __pycache__
 # Build
 dist
 build
+frontend/dist
+frontend/build
 
 # Git
 .git
 
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Husky
+frontend/.husky/_
+
 # Misc
 .DS_Store
 *.log
+npm-debug.log*
+
