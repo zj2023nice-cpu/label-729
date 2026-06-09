@@ -1,6 +1,7 @@
 # Dependencies
 node_modules
 .venv
+frontend/node_modules
 
 # Python
 __pycache__
@@ -8,14 +9,34 @@ __pycache__
 # IDEs
 .idea
 .vscode
+*.swp
+*.swo
 
 # Build
 dist
 build
+frontend/dist
+frontend/dist-ssr
 
-# Git
-.git
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Testing
+coverage
+frontend/coverage
+.nyc_output
+
+# Husky
+frontend/.husky/_
+
+# Docker
+docker-compose.override.yml
 
 # Misc
 .DS_Store
 *.log
+*.local
+.tmp
+.cache
