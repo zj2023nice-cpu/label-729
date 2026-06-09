@@ -2,10 +2,17 @@ version: '3'
 
 services:
   mall-frontend:
+    image: ${DOCKER_IMAGE:-label-729-frontend}
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "3000:80"
+      - "${PORT:-3000}:80"
     restart: always
     container_name: electronic-mall-frontend
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

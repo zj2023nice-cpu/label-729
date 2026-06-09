@@ -1,21 +1,16 @@
-# Dependencies
 node_modules
+dist
 .venv
-
-# Python
 __pycache__
-
-# IDEs
 .idea
 .vscode
-
-# Build
-dist
-build
-
-# Git
 .git
-
-# Misc
 .DS_Store
 *.log
+coverage
+*.test.js
+*.spec.js
+vitest.config.js
+eslint.config.js
+.prettierrc
+.github
